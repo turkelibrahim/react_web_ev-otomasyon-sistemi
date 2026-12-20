@@ -24,8 +24,15 @@ test('authentication, authorization and session lifecycle', async () => {
     const stored = db.prepare('SELECT * FROM users').get(); assert.notEqual(stored.password_hash, 'password123'); assert.ok(await bcrypt.compare('password123', stored.password_hash));
     assert.equal((await call('/api/auth/register', { name: 'Other', email: 'test@example.com', password: 'password123' })).response.status, 409);
     assert.equal((await call('/api/admin/users', undefined, registered.cookie)).response.status, 403);
+    assert.equal((await call('/api/admin/activity-logs', undefined, registered.cookie)).response.status, 403);
     db.prepare("UPDATE users SET role = 'ADMIN' WHERE id = ?").run(stored.id);
-    assert.equal((await call('/api/admin/users', undefined, registered.cookie)).response.status, 404);
+    db.prepare("INSERT INTO activity_logs (user_id, action, details_json) VALUES (?, 'AUTOMATION_SUCCESS', ?)").run(stored.id, JSON.stringify({ secret: 'never-return' }));
+    const users = await call('/api/admin/users', undefined, registered.cookie);
+    assert.equal(users.response.status, 200);
+    assert.deepEqual(Object.keys(users.data[0]).sort(), ['createdAt', 'deviceCount', 'email', 'id', 'name', 'role']);
+    const logs = await call('/api/admin/activity-logs', undefined, registered.cookie);
+    assert.equal(logs.response.status, 200); assert.equal(logs.data[0].user, 'Test'); assert.equal(logs.data[0].result, 'SUCCESS');
+    assert.equal(JSON.stringify(logs.data).includes('never-return'), false);
     db.prepare("UPDATE users SET role = 'HOMEOWNER' WHERE id = ?").run(stored.id);
     assert.equal((await call('/api/auth/me', undefined, registered.cookie)).data.user.email, 'test@example.com');
     assert.equal((await call('/api/auth/logout', {}, registered.cookie)).response.status, 200);

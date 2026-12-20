@@ -1,16 +1,16 @@
 const express = require('express');
 const { validateDevice, validateRule, bad } = require('./validation');
-function createAutomationApi(db, engine) {
-  const router = express.Router();
-  const deviceRows = db.prepare('SELECT d.*, t.code AS type FROM devices d JOIN device_types t ON t.id = d.device_type_id WHERE d.user_id = ? ORDER BY d.id');
-  function mapDevice(row) {
+function mapDevice(row) {
     const state = JSON.parse(row.state_json);
     // Phase 0 stored the device state directly; newer rows wrap it with room metadata.
     const defaults = { LIGHT: { on: false }, THERMOSTAT: { temperatureC: 21 }, DOOR_LOCK: { locked: true }, MOTION_SENSOR: { motionDetected: false } };
     const settings = { ...defaults[row.type], ...(state.settings || state) };
     const status = row.type === 'LIGHT' ? (settings.on ? 'ON' : 'OFF') : row.type === 'THERMOSTAT' ? 'ACTIVE' : row.type === 'DOOR_LOCK' ? (settings.locked ? 'LOCKED' : 'UNLOCKED') : (settings.motionDetected ? 'MOTION_DETECTED' : 'CLEAR');
     return { id: row.id, name: row.name, type: row.type, room: state.room || 'Unassigned', settings, status };
-  }
+}
+function createAutomationApi(db, engine) {
+  const router = express.Router();
+  const deviceRows = db.prepare('SELECT d.*, t.code AS type FROM devices d JOIN device_types t ON t.id = d.device_type_id WHERE d.user_id = ? ORDER BY d.id');
   function devices(userId) { return deviceRows.all(userId).map(mapDevice); }
   function mapRule(row) {
     const trigger = JSON.parse(row.trigger_json), action = JSON.parse(row.action_json);
@@ -60,4 +60,4 @@ function createAutomationApi(db, engine) {
   router.patch('/notifications/:id', sendError((req, res) => { const result = db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?').run(req.params.id, req.user.id); if (!result.changes) throw bad('Notification not found', 404); res.json({ message: 'Marked read' }); }));
   return router;
 }
-module.exports = { createAutomationApi };
+module.exports = { createAutomationApi, mapDevice };

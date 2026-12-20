@@ -14,8 +14,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const version = useRef(0);
   useEffect(() => { const current = version.current; request('me').then(data => { if (version.current === current) setUser(data.user); }).catch(() => { if (version.current === current) setUser(null); }).finally(() => setLoading(false)); }, []);
-  async function login(values) { const data = await request('login', values); version.current++; setUser(data.user); }
-  async function register(values) { const data = await request('register', values); version.current++; setUser(data.user); }
+  async function login(values) { const data = await request('login', values); version.current++; setUser(data.user); return data.user; }
+  async function register(values) { const data = await request('register', values); version.current++; setUser(data.user); return data.user; }
   async function logout() { try { await request('logout', {}); } catch (error) { if (error.status !== 401) throw error; } version.current++; setUser(null); }
   return <AuthContext.Provider value={{ user, loading, login, register, logout }}>{children}</AuthContext.Provider>;
 }

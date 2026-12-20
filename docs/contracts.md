@@ -34,7 +34,7 @@ The action uses the target device's vocabulary above. For the current UI, daily 
 - Devices: `GET` and `POST /api/devices`; `PUT` and `DELETE /api/devices/:id`. The UI shape is `{ id, name, type, room, settings, status }`.
 - Automations: `GET` and `POST /api/automations`; `PUT` and `DELETE /api/automations/:id`. TIME rules carry daily `time` (HH:mm) and an IANA `timeZone`; EVENT rules carry `MOTION_DETECTED` and a sensor ID. All referenced devices must belong to the user.
 - Notifications: `GET /api/notifications`, `PATCH /api/notifications/:id` to mark read.
-- Admin and logs: `GET /api/admin/users`, `GET /api/admin/activity-logs`.
+- Admin and logs: `GET /api/admin/users`, `GET /api/admin/users/:id/devices`, `GET /api/admin/activity-logs` require an ADMIN session. User responses include device counts and omit credentials; activity responses omit raw details. Device details are read-only.
 
 ## Ownership
 

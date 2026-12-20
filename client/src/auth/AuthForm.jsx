@@ -10,8 +10,10 @@ export default function AuthForm({ registration = false }) {
     if ((registration && !name.trim()) || !email.trim() || (registration && (password.length < 8 || new TextEncoder().encode(password).length > 72))) { setError('Enter a name, valid email and password of at least 8 characters (maximum 72 bytes).'); return; }
     setBusy(true);
     try {
-      if (registration) await auth.register({ name, email, password }); else await auth.login({ email, password });
-      navigate(location.state?.from || '/', { replace: true, state: { authSuccess: registration ? 'Account created successfully.' : 'Logged in successfully.' } });
+      const user = registration ? await auth.register({ name, email, password }) : await auth.login({ email, password });
+      const from = location.state?.from;
+      const destination = ['/devices', '/automations', '/notifications'].includes(from) || (from === '/admin' && user.role === 'ADMIN') ? from : '/devices';
+      navigate(destination, { replace: true, state: { authSuccess: registration ? 'Account created successfully.' : 'Logged in successfully.' } });
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return <main className="standalone-page"><h1>{registration ? 'Register' : 'Login'}</h1>
@@ -22,6 +24,6 @@ export default function AuthForm({ registration = false }) {
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Please wait...' : registration ? 'Create account' : 'Login'}</button>
     </form>
-    <p>{registration ? <>Already have an account? <Link to="/login">Login</Link></> : <>Need an account? <Link to="/register">Register</Link></>}</p>
+    <p>{registration ? <>Already have an account? <Link to="/login" state={location.state}>Login</Link></> : <>Need an account? <Link to="/register" state={location.state}>Register</Link></>}</p>
   </main>;
 }
