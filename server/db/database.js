@@ -13,6 +13,27 @@ function openDatabase() {
 
 function initializeDatabase(db) {
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+  // Rebuild the legacy users table without dropping its rows or dependent tables.
+  const users = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
+  if (users && users.sql.includes("'USER'")) {
+    db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.exec(`CREATE TABLE users_migrated (
+          id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE CHECK (length(trim(email)) > 0),
+          password_hash TEXT NOT NULL CHECK (length(password_hash) > 0),
+          name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+          role TEXT NOT NULL DEFAULT 'HOMEOWNER' CHECK (role IN ('HOMEOWNER', 'ADMIN')),
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+        INSERT INTO users_migrated SELECT id, email, password_hash, name,
+          CASE WHEN role = 'USER' THEN 'HOMEOWNER' ELSE role END, created_at FROM users;
+        DROP TABLE users;
+        ALTER TABLE users_migrated RENAME TO users;`);
+        if (db.pragma('foreign_key_check').length) throw new Error('Foreign key check failed during migration');
+      })();
+    } finally { db.pragma('foreign_keys = ON'); }
+  }
   db.transaction(() => db.exec(schema))();
 }
 

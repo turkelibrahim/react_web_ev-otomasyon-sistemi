@@ -30,7 +30,7 @@ The action uses the target device's vocabulary above. Trigger interpretation, sc
 
 ## Planned REST endpoints
 
-- Auth and users: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`.
+- Auth and users: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
 - Device types and devices: `GET /api/device-types`; `GET` and `POST /api/devices`; `GET`, `PATCH`, and `DELETE /api/devices/:id`.
 - Automations: `GET` and `POST /api/automations`; `GET`, `PATCH`, and `DELETE /api/automations/:id`.
 - Notifications: `GET /api/notifications`, `PATCH /api/notifications/:id`.

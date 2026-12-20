@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE CHECK (length(trim(email)) > 0),
   password_hash TEXT NOT NULL CHECK (length(password_hash) > 0),
   name TEXT NOT NULL CHECK (length(trim(name)) > 0),
-  role TEXT NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN')),
+  role TEXT NOT NULL DEFAULT 'HOMEOWNER' CHECK (role IN ('HOMEOWNER', 'ADMIN')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
@@ -57,3 +57,10 @@ CREATE INDEX IF NOT EXISTS idx_automations_device_id ON automations(device_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_activity_logs_user_id ON activity_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_activity_logs_device_id ON activity_logs(device_id);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions(user_id);
