@@ -5,7 +5,6 @@ import DeviceForm from '../components/devices/DeviceForm.jsx';
 import RecentActivity from '../components/devices/RecentActivity.jsx';
 
 import {
-  mockDevices,
   DEVICE_TYPES,
   DEVICE_TYPE_LABELS,
 } from '../features/devices/mockDevices.js';
@@ -15,6 +14,7 @@ import {
   getDeviceStatus,
 } from '../features/devices/deviceValidation.js';
 
+import { useDevices } from '../features/devices/DeviceContext.jsx';
 import '../features/devices/devices.css';
 import ToastNotification from '../components/devices/ToastNotification.jsx';
 
@@ -169,12 +169,7 @@ function getSettingsActivity(device, settings) {
 export default function Devices() {
 
   // Device state
-  const [devices, setDevices] = useState(() =>
-    mockDevices.map((device) => ({
-      ...device,
-      settings: { ...device.settings },
-    }))
-  );
+  const { devices, setDevices, rules, nextId } = useDevices();
 
   // Search and filter states
   const [searchQuery, setSearchQuery] = useState('');
@@ -217,10 +212,6 @@ export default function Devices() {
     setActivities([]);
   }
 
-  // Generate unique device IDs
-  const nextId = useRef(
-    Math.max(0, ...mockDevices.map((device) => device.id)) + 1
-  );
 
 
   // ========================================
@@ -517,6 +508,10 @@ export default function Devices() {
     );
 
     if (!device) return;
+    if (rules.some(rule => rule.targetDeviceId === id || rule.triggerDeviceId === id)) {
+      setMessage({ type: 'error', text: 'Remove or update automation rules using this device before deleting it.' });
+      return;
+    }
 
     handleCancelForm();
     setDeletingDevice(device);
@@ -634,7 +629,7 @@ export default function Devices() {
 
         <span>
           Devices are simulated. Changes are temporary
-          and reset when you leave or reload this page.
+          and reset when you reload or log out.
         </span>
       </div>
 

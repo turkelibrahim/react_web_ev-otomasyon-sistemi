@@ -39,7 +39,7 @@ npm run dev
 
 Open http://localhost:5173. Vite proxies `/api` requests to the Express server at http://localhost:5000. Register or log in to access the dashboard. Accounts receive the HOMEOWNER role. Sessions persist across refreshes and can be ended with Logout.
 
-Run authentication tests with `npm test` in `server`. For deployment, set `NODE_ENV=production` and `APP_ORIGIN` to the exact public HTTPS origin (for example, `https://example.com`); HTTPS is required for secure session cookies. Serve the client and API on the same origin. Authentication sessions expire after seven days. Existing `USER` roles are migrated to `HOMEOWNER` at database initialization; back up an existing database before upgrading.
+Device and automation changes are simulated in memory and reset on reload or logout; rules do not execute devices. Run authentication tests with `npm test` in `server` and integration tests with `npm test` in `client`. For deployment, set `NODE_ENV=production` and `APP_ORIGIN` to the exact public HTTPS origin (for example, `https://example.com`); HTTPS is required for secure session cookies. Serve the client and API on the same origin. Authentication sessions expire after seven days. Existing `USER` roles are migrated to `HOMEOWNER` at database initialization; back up an existing database before upgrading.
 
 To build the frontend for production, run `npm run build` in `client`. To run the backend without nodemon, use `npm start` in `server`.
 
