@@ -1,0 +1,97 @@
+.automations-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.automations-page :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.rule-toolbar, .rule-actions, .rule-enabled {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.rule-toolbar {
+  justify-content: space-between;
+}
+
+.rule-card, .rule-form {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  background: white;
+  border: 1px solid #ced8e1;
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.rule-card {
+  margin-top: .75rem;
+}
+
+.rule-card.editing {
+  border-color: #174c86;
+}
+
+.rule-summary, .rule-card small {
+  color: #46576b;
+}
+
+.rule-form label:not(.rule-enabled) {
+  display: grid;
+  gap: .3rem;
+  max-width: 28rem;
+}
+
+.automations-page :is(button, select, input:not([type="checkbox"])) {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  padding: .4rem .65rem;
+  border: 1px solid #aebbc8;
+  border-radius: .3rem;
+  color: inherit;
+  background: white;
+}
+
+.automations-page button:enabled {
+  cursor: pointer;
+}
+
+.automations-page button.primary {
+  background: #174c86;
+  border-color: #174c86;
+  color: white;
+}
+
+.automations-page button:disabled {
+  opacity: .55;
+}
+
+.time-presets {
+  margin-top: .4rem;
+  font-size: .85rem;
+}
+
+.rule-message, .delete-confirm {
+  padding: .65rem;
+  background: #e7eff8;
+  border-radius: .3rem;
+}
+
+.rule-errors, .delete-confirm {
+  color: #84252b;
+  background: #fff1f1;
+}
+
+.rule-errors {
+  margin: 0;
+  padding: .6rem .6rem .6rem 2rem;
+}
+
+.rule-form [aria-invalid="true"] {
+  outline: 1px solid #a2232e;
+}
