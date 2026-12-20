@@ -2,12 +2,10 @@ import { useState } from 'react';
 import AutomationCard from '../components/automations/AutomationCard.jsx';
 import AutomationForm from '../components/automations/AutomationForm.jsx';
 import { useDevices } from '../features/devices/DeviceContext.jsx';
-import { INITIAL_MOCK_RULES } from '../features/automations/mockRules.js';
-import { ruleToDraft, validateAutomationRule } from '../features/automations/automationValidation.js';
 import '../features/automations/automations.css';
 
 export default function Automations() {
-  const { devices, rules, setRules } = useDevices();
+  const { devices, rules, saveRule: persistRule, removeRule } = useDevices();
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
@@ -32,32 +30,19 @@ export default function Automations() {
     setEditingId(null);
   }
 
-  function saveRule(rule) {
-    if (editingRule) {
-      setRules(previous => previous.map(item => item.id === editingId ? rule : item));
-      setMessage('Updated “' + rule.name + '”.');
-    } else {
-      setRules(previous => {
-        const nextId = Math.max(0, ...previous.map(item => item.id)) + 1;
-        return [{ ...rule, id: nextId }, ...previous];
-      });
-      setMessage('Created “' + rule.name + '”.');
-    }
-    closeForm();
+  async function saveRule(rule) {
+    try { await persistRule(rule); setMessage(editingRule ? 'Rule updated.' : 'Rule created.'); closeForm(); }
+    catch (error) { setMessage(error.message); }
   }
 
-  function toggleRule(rule) {
-    setRules(previous => previous.map(item =>
-      item.id === rule.id ? { ...item, enabled: !item.enabled } : item
-    ));
-    setMessage('“' + rule.name + '” ' + (rule.enabled ? 'disabled.' : 'enabled.'));
+  async function toggleRule(rule) {
+    try { await persistRule({ ...rule, enabled: !rule.enabled }); setMessage(rule.enabled ? 'Rule disabled.' : 'Rule enabled.'); }
+    catch (error) { setMessage(error.message); }
   }
 
-  function deleteRule(rule) {
-    setRules(previous => previous.filter(item => item.id !== rule.id));
-    setDeleteId(null);
-    if (editingId === rule.id) closeForm();
-    setMessage('Deleted “' + rule.name + '”.');
+  async function deleteRule(rule) {
+    try { await removeRule(rule.id); setDeleteId(null); if (editingId === rule.id) closeForm(); setMessage('Rule deleted.'); }
+    catch (error) { setMessage(error.message); }
   }
 
   function resetFilters() {
@@ -65,12 +50,6 @@ export default function Automations() {
     setStatusFilter('ALL');
   }
 
-  function restoreSamples() {
-    setRules(INITIAL_MOCK_RULES.filter(rule => validateAutomationRule(ruleToDraft(rule), devices).isValid));
-    resetFilters();
-    closeForm();
-    setMessage('Sample rules restored.');
-  }
 
   return (
     <div className="automations-page">
@@ -121,7 +100,7 @@ export default function Automations() {
         {rules.length === 0 && (
           <div className="rule-card">
             <p>No automation rules yet.</p>
-            <button onClick={restoreSamples}>Restore Sample Rules</button>
+
           </div>
         )}
         {rules.length > 0 && visibleRules.length === 0 && (

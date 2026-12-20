@@ -822,8 +822,7 @@ export default function DeviceForm({
           <FormIcon name="info" size={18} />
 
           <span>
-            Changes apply only to the current simulation.
-            No physical devices are connected.
+            Changes are saved to your account. No physical devices are connected.
           </span>
         </div>
 
