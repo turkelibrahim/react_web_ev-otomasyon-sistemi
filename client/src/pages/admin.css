@@ -1,0 +1,4 @@
+.admin-table { overflow-x: auto; }
+.admin-table table { border-collapse: collapse; width: 100%; }
+.admin-table th, .admin-table td { padding: 0.6rem; text-align: left; border-bottom: 1px solid #ccc; }
+.admin-table th { white-space: nowrap; }

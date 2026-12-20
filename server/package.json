@@ -8,6 +8,7 @@
     "dev": "nodemon index.js",
     "db:init": "node db/init.js",
     "db:seed": "node db/seed.js",
+    "admin:promote": "node db/promote-admin.js",
     "test": "node --test"
   },
   "dependencies": {

@@ -43,6 +43,8 @@ Devices, rules and notifications are stored in SQLite per user. Devices are simu
 
 To build the frontend for production, run `npm run build` in `client`. To run the backend without nodemon, use `npm start` in `server`.
 
+To provision an administrator, first register the account normally, then run `npm run admin:promote -- user@example.com` from `server` on the machine hosting the SQLite database. Replace the example address with the existing account's email. This local command grants ADMIN access; registration itself always creates HOMEOWNER accounts. Protect shell and database access, since an administrator can view registered users and activity logs.
+
 ## Contributors
 
 - Bejan

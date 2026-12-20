@@ -2,7 +2,7 @@ const express = require('express');
 const { openDatabase, initializeDatabase } = require('./db/database');
 const authentication = require('./auth');
 const { createEngine } = require('./automation/engine');
-const { createAutomationApi } = require('./automation/api');
+const { createAutomationApi, mapDevice } = require('./automation/api');
 
 function createApp(db, engine = createEngine(db)) {
   const app = express();
@@ -21,8 +21,18 @@ function createApp(db, engine = createEngine(db)) {
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', auth.router);
   app.use('/api', auth.authenticate, createAutomationApi(db, engine));
-  // Reserve the admin API namespace; future endpoints inherit these checks.
   app.use('/api/admin', auth.authenticate, auth.requireRole('ADMIN'));
+  app.get('/api/admin/users', (_req, res) => res.json(db.prepare(`SELECT u.id, u.name, u.email, u.role, u.created_at AS createdAt,
+    COUNT(d.id) AS deviceCount FROM users u LEFT JOIN devices d ON d.user_id = u.id GROUP BY u.id ORDER BY u.id`).all()));
+  app.get('/api/admin/users/:id/devices', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1 || !db.prepare('SELECT 1 FROM users WHERE id = ?').get(id)) return res.status(404).json({ error: 'User not found' });
+    const rows = db.prepare('SELECT d.id, d.name, d.state_json, t.code AS type FROM devices d JOIN device_types t ON t.id = d.device_type_id WHERE d.user_id = ? ORDER BY d.id').all(id);
+    res.json(rows.map(mapDevice));
+  });
+  app.get('/api/admin/activity-logs', (_req, res) => res.json(db.prepare(`SELECT l.id, l.created_at AS createdAt, u.name AS user, d.name AS device, l.action,
+    CASE WHEN l.action = 'AUTOMATION_SUCCESS' THEN 'SUCCESS' WHEN l.action = 'AUTOMATION_FAILURE' THEN 'FAILURE' ELSE NULL END AS result
+    FROM activity_logs l LEFT JOIN users u ON u.id = l.user_id LEFT JOIN devices d ON d.id = l.device_id ORDER BY l.id DESC`).all()));
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use((err, _req, res, _next) => {
     const status = err.status >= 400 && err.status < 600 ? err.status : 500;
