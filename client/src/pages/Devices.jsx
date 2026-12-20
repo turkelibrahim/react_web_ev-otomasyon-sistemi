@@ -169,7 +169,7 @@ function getSettingsActivity(device, settings) {
 export default function Devices() {
 
   // Device state
-  const { devices, setDevices, rules, nextId } = useDevices();
+  const { devices, rules, saveDevice, removeDevice } = useDevices();
 
   // Search and filter states
   const [searchQuery, setSearchQuery] = useState('');
@@ -368,7 +368,7 @@ export default function Devices() {
     setEditingDevice(null);
   }
 
-  function handleSaveDevice(device) {
+  async function handleSaveDevice(device) {
     const errors = validateDevice(device);
 
     if (Object.keys(errors).length > 0) {
@@ -389,48 +389,11 @@ export default function Devices() {
       ),
     };
 
-    if (editingDevice) {
-      setDevices((previous) =>
-        previous.map((item) =>
-          item.id === editingDevice.id
-            ? {
-                ...savedDevice,
-                id: editingDevice.id,
-              }
-            : item
-        )
-      );
-
-      addActivity(
-        { ...savedDevice, id: editingDevice.id },
-        'edited',
-        'Device information updated'
-      );
-
-      setMessage({
-        type: 'success',
-        text: `${device.name} was updated successfully.`,
-      });
-    } else {
-      const newDevice = {
-        ...savedDevice,
-        id: nextId.current,
-      };
-
-      nextId.current += 1;
-
-      setDevices((previous) => [
-        ...previous,
-        newDevice,
-      ]);
-
-      addActivity(newDevice, 'added', 'New device added');
-
-      setMessage({
-        type: 'success',
-        text: `${device.name} was added successfully.`,
-      });
-    }
+    try {
+      const result = await saveDevice(editingDevice ? { ...savedDevice, id: editingDevice.id } : savedDevice);
+      addActivity(result, editingDevice ? 'edited' : 'added', editingDevice ? 'Device information updated' : 'New device added');
+      setMessage({ type: 'success', text: `${result.name} was ${editingDevice ? 'updated' : 'added'} successfully.` });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); return; }
 
     handleClearFilters();
     handleCancelForm();
@@ -441,7 +404,7 @@ export default function Devices() {
   // UPDATE DEVICE SETTINGS
   // ========================================
 
-  function handleUpdateDevice(id, settings) {
+  async function handleUpdateDevice(id, settings) {
     const device = devices.find(
       (item) => item.id === id
     );
@@ -481,13 +444,8 @@ export default function Devices() {
     const description = getSettingsActivity(device, settings);
     if (!description) return;
 
-    setDevices((previous) =>
-      previous.map((item) =>
-        item.id === id
-          ? updatedDevice
-          : item
-      )
-    );
+    try { await saveDevice(updatedDevice); }
+    catch (error) { setMessage({ type: 'error', text: error.message }); return; }
 
     addActivity(updatedDevice, 'updated', description);
 
@@ -518,14 +476,11 @@ export default function Devices() {
     setMessage(null);
   }
 
-  function confirmDeleteDevice() {
+  async function confirmDeleteDevice() {
     if (!deletingDevice) return;
 
-    setDevices((previous) =>
-      previous.filter(
-        (device) => device.id !== deletingDevice.id
-      )
-    );
+    try { await removeDevice(deletingDevice.id); }
+    catch (error) { setMessage({ type: 'error', text: error.message }); return; }
 
     addActivity(deletingDevice, 'deleted', 'Device removed');
 
@@ -628,8 +583,7 @@ export default function Devices() {
         <DashboardIcon name="devices" size={18} />
 
         <span>
-          Devices are simulated. Changes are temporary
-          and reset when you reload or log out.
+          Device states are saved to your account. Devices are simulated.
         </span>
       </div>
 
@@ -703,8 +657,7 @@ export default function Devices() {
           </p>
 
           <p>
-            This will remove the device from the current
-            simulation.
+            This will permanently remove the simulated device from your account.
           </p>
 
           <div className="device-form-actions">

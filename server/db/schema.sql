@@ -64,3 +64,13 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions(user_id);
+CREATE TABLE IF NOT EXISTS automation_executions (
+  id INTEGER PRIMARY KEY,
+  automation_id INTEGER REFERENCES automations(id) ON DELETE SET NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  occurrence_key TEXT NOT NULL,
+  result TEXT NOT NULL CHECK (result IN ('SUCCESS', 'FAILURE')),
+  executed_at TEXT NOT NULL,
+  UNIQUE (automation_id, occurrence_key)
+);
+CREATE INDEX IF NOT EXISTS idx_automation_executions_user ON automation_executions(user_id);

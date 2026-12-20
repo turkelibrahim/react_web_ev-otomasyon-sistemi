@@ -32,8 +32,8 @@ export const SUPPORTED_ACTIONS_BY_DEVICE_TYPE = {
   [DEVICE_TYPES.MOTION_SENSOR]: [],
 };
 
-export const TEMPERATURE_MIN = 10;
-export const TEMPERATURE_MAX = 32;
+export const TEMPERATURE_MIN = 16;
+export const TEMPERATURE_MAX = 30;
 export const TIME_24H_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /**
@@ -65,6 +65,7 @@ export function ruleToDraft(rule) {
     triggerConfig: {
       time: rule.triggerConfig?.time ?? '22:00',
       event: rule.triggerConfig?.event ?? 'MOTION_DETECTED',
+      timeZone: rule.triggerConfig?.timeZone,
     },
     triggerDeviceId:
       rule.triggerDeviceId !== null && rule.triggerDeviceId !== undefined
@@ -114,7 +115,7 @@ export function validateAutomationRule(draft, devices) {
     if (!TIME_24H_REGEX.test(timeValue)) {
       errors.time = 'Time must be in 24-hour HH:mm format (e.g., 07:30 or 22:00).';
     } else {
-      normalizedTriggerConfig = { time: timeValue };
+      normalizedTriggerConfig = { time: timeValue, timeZone: draft.triggerConfig?.timeZone };
     }
     normalizedTriggerDeviceId = null;
   } else if (triggerType === TRIGGER_TYPES.EVENT) {

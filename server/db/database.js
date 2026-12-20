@@ -34,7 +34,11 @@ function initializeDatabase(db) {
       })();
     } finally { db.pragma('foreign_keys = ON'); }
   }
-  db.transaction(() => db.exec(schema))();
+  db.transaction(() => {
+    db.exec(schema);
+    const insert = db.prepare('INSERT INTO device_types (code) VALUES (?) ON CONFLICT(code) DO NOTHING');
+    for (const code of ['LIGHT', 'THERMOSTAT', 'DOOR_LOCK', 'MOTION_SENSOR']) insert.run(code);
+  })();
 }
 
 module.exports = { databasePath, openDatabase, initializeDatabase };
